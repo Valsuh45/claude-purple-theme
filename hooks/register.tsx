@@ -39,7 +39,29 @@ const { theme, problems } = makeColors({
   },
 })
 
-const LOOK: ThemeSetArgs = { colors: theme }
+// A quiet, low drone with a soft bell on turn completion, kept sparse since it
+// plays for hours beside someone's work.
+const SOUND = {
+  ambience: {
+    layers: [
+      { wave: 'pink', drone: true, gain: 0.1 },
+      {
+        wave: 'sine',
+        drone: true,
+        notes: ['C3'],
+        gain: 0.08,
+        filter: { type: 'lowpass', hz: 700 },
+      },
+    ],
+    reverb: 0.2,
+  },
+  cues: {
+    send: { layers: [{ wave: 'sine', notes: ['C5'], gain: 0.18, release: 0.15 }] },
+    done: { layers: [{ wave: 'bell', notes: ['E5', 'G5', 'C6'], step: 0.08, gain: 0.25 }] },
+  },
+} as const
+
+const LOOK: ThemeSetArgs = { colors: theme, sound: SOUND }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -48,10 +70,20 @@ export const register: Register = on => {
     if (unpainted !== undefined) {
       $.ui.toast(unpainted)
     }
-    const set = await $.theme.set(LOOK)
 
-    if (!set.isDrawn) {
-      $.ui.status(set.reason)
+    try {
+      const set = await $.theme.set(LOOK)
+
+      if (!set.isDrawn) {
+        $.ui.status(set.reason)
+      }
+    } catch {
+      // An older build refuses `sound`; fall back to the colors alone.
+      const set = await $.theme.set({ colors: theme })
+
+      if (!set.isDrawn) {
+        $.ui.status(set.reason)
+      }
     }
 
     return next(e)
