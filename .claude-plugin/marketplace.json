@@ -1,0 +1,5 @@
+{
+  "name": "purple-theme-marketplace",
+  "owner": { "name": "Valsuh45" },
+  "plugins": [{ "name": "purple-theme", "source": "./" }]
+}
